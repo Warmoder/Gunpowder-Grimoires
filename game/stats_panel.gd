@@ -8,10 +8,19 @@ extends Control
 @onready var weapon_label = $PanelContainer2/VBoxContainer/WeaponLabel
 @onready var heal_label = $PanelContainer2/VBoxContainer/HealLabel
 @onready var magic_label = $PanelContainer2/VBoxContainer/MagicLabel
+var dash_label: Label = null
 
 var player
 
 func _ready():
+	# Додаємо індикатор Dash у ту ж панель під Grimoire
+	var vbox = $PanelContainer2/VBoxContainer
+	dash_label = Label.new()
+	dash_label.add_theme_font_size_override("font_size", 24)
+	dash_label.text = "Dash: READY"
+	dash_label.modulate = Color(0.35, 0.88, 1.0)
+	vbox.add_child(dash_label)
+	
 	player = get_tree().get_first_node_in_group("player")
 	if player:
 		# Перевіряємо, чи ще не підключено, щоб уникнути подвійного підключення
@@ -23,6 +32,7 @@ func _ready():
 
 var last_heal_sec: int = -999
 var last_magic_sec: int = -999
+var last_dash_sec: int = -999
 
 func _process(_delta):
 	if not player:
@@ -50,6 +60,18 @@ func _process(_delta):
 		else:
 			magic_label.text = "Grimoire: READY"
 			magic_label.modulate = Color(0.4, 1, 0.4)
+			
+	# Оновлення Dash
+	if dash_label and "dash_cooldown" in player:
+		var d_sec = int(ceil(player.dash_cooldown)) if player.dash_cooldown > 0 else 0
+		if d_sec != last_dash_sec:
+			last_dash_sec = d_sec
+			if d_sec > 0:
+				dash_label.text = "Dash: %ds" % d_sec
+				dash_label.modulate = Color(1, 0.4, 0.4)
+			else:
+				dash_label.text = "Dash: READY"
+				dash_label.modulate = Color(0.35, 0.88, 1.0)
 
 # Оновлення статів лише при зміні тексту
 func update_stats(dmg, dmg_time, spd, spd_time):

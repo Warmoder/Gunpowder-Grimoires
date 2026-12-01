@@ -20,6 +20,7 @@ var saved_speed_time_left: float = 0.0
 var saved_damage_time_left: float = 0.0
 var saved_heal_cooldown: float = 0.0
 var saved_magic_cooldown: float = 0.0
+var saved_dash_cooldown: float = 0.0
 
 # --- ЛУТ ---
 var health_potion = preload("res://health_potion.tscn")
@@ -33,7 +34,8 @@ var progress_data = {
 	"achievements": {
 		"first_blood": false,
 		"survivor": false,
-		"boss_killer": false
+		"boss_killer": false,
+		"overlord_slayer": false
 	}
 }
 
@@ -69,6 +71,7 @@ const DEFAULT_KEYBINDINGS = {
 	"move_right": KEY_D,
 	"magic_heal": KEY_Q,
 	"magic_random": KEY_E,
+	"dash": KEY_SPACE,
 	"switch_weapon": KEY_TAB,
 	"toggle_minimap": KEY_M,
 	"toggle_fullscreen": KEY_F11
@@ -153,9 +156,9 @@ func _setup_fps_overlay():
 	fps_label.anchor_top = 0.0
 	fps_label.anchor_bottom = 0.0
 	fps_label.offset_left = -240.0
-	fps_label.offset_top = 86.0
+	fps_label.offset_top = 122.0
 	fps_label.offset_right = -20.0
-	fps_label.offset_bottom = 114.0
+	fps_label.offset_bottom = 150.0
 	fps_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	fps_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -472,6 +475,7 @@ func start_new_game(difficulty_level):
 	saved_damage_time_left = 0.0
 	saved_heal_cooldown = 0.0
 	saved_magic_cooldown = 0.0
+	saved_dash_cooldown = 0.0
 	get_tree().change_scene_to_file("res://main.tscn")
 
 func save_player_state():
@@ -484,6 +488,7 @@ func save_player_state():
 	saved_damage_time_left = maxf(0.0, player.damage_time_left)
 	saved_heal_cooldown = maxf(0.0, player.heal_cooldown)
 	saved_magic_cooldown = maxf(0.0, player.magic_cooldown)
+	saved_dash_cooldown = maxf(0.0, player.dash_cooldown)
 
 func set_difficulty(difficulty_level):
 	current_difficulty = difficulty_level
@@ -576,7 +581,7 @@ func get_achievements_data() -> Dictionary:
 func reset_progress():
 	progress_data = {
 		"high_scores": [],
-		"achievements": { "first_blood": false, "survivor": false, "boss_killer": false }
+		"achievements": { "first_blood": false, "survivor": false, "boss_killer": false, "overlord_slayer": false }
 	}
 	save_progress()
 	print("Progress Reset!")

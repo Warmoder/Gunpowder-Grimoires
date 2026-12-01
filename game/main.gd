@@ -175,6 +175,7 @@ func _on_map_generated(floor_cells_result):
 
 const MAX_ENEMIES_PC = 35
 const MAX_ENEMIES_MOBILE = 25
+var bomber_enemy_scene: PackedScene = preload("res://bomber_enemy.tscn")
 
 func get_max_enemies() -> int:
 	return MAX_ENEMIES_MOBILE if OS.get_name() in ["Android", "iOS"] else MAX_ENEMIES_PC
@@ -198,8 +199,8 @@ func _on_spawn_timer_timeout():
 	if spawn_pos.distance_squared_to(player.position) < 122500.0: # 350^2
 		return
 		
-	# Інстанціюємо ворога тільки ПІСЛЯ перевірок (запобігає витоку пам'яті)
-	var random_enemy_scene = enemy_scenes.pick_random()
+	# Інстанціюємо ворога тільки ПІСЛЯ перевірок (20% шанс на вибухового Bomber)
+	var random_enemy_scene = bomber_enemy_scene if (bomber_enemy_scene and randf() < 0.22) else enemy_scenes.pick_random()
 	var enemy_instance = random_enemy_scene.instantiate()
 	enemy_instance.global_position = spawn_pos
 	enemy_instance.died.connect(_on_enemy_died)

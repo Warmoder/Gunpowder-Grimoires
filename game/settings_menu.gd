@@ -56,6 +56,7 @@ const ACTION_LABELS = [
 	["move_right", "Move Right"],
 	["magic_heal", "Heal Spell"],
 	["magic_random", "Random Grimoire"],
+	["dash", "Dash"],
 	["switch_weapon", "Switch Weapon"],
 	["toggle_minimap", "Toggle Minimap"],
 	["toggle_fullscreen", "Toggle Fullscreen"]
@@ -71,6 +72,16 @@ func _ready():
 	_build_controls_tab()
 	
 	back_button.pressed.connect(_on_back_button_pressed)
+	_add_version_footer()
+
+func _add_version_footer():
+	var ver_lbl = Label.new()
+	var ver = ProjectSettings.get_setting("application/config/version", "Release 5.0")
+	ver_lbl.text = "%s  •  1st Anniversary Edition  •  Godot %s" % [ver, Engine.get_version_info().string]
+	ver_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ver_lbl.add_theme_font_size_override("font_size", 14)
+	ver_lbl.add_theme_color_override("font_color", Color(0.85, 0.72, 0.42, 0.85))
+	$CenterPanel/RootVBox.add_child(ver_lbl)
 
 func _exit_tree():
 	InputManager.is_rebinding_key = false

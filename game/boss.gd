@@ -37,6 +37,9 @@ var last_known_position: Vector2
 var is_dead = false
 var can_see_player = false # Змінна для перевірки зору в поточному кадрі
 var max_health: float = 24.0
+var is_overlord: bool = false
+var is_enraged: bool = false
+var _overlord_shot_counter: int = 0
 var _boss_bar_layer: CanvasLayer = null
 var _boss_bar: ProgressBar = null
 var _boss_bar_label: Label = null
@@ -45,11 +48,21 @@ signal died
 
 func _ready():
 	add_to_group("boss")
+	is_overlord = (GameManager.current_level % 5 == 0)
 	var multiplier = GameManager.get_difficulty_multiplier()
-	health = base_max_health * multiplier
+	health = base_max_health * multiplier * (1.6 if is_overlord else 1.0)
 	max_health = health
-	speed = base_speed * multiplier
+	speed = base_speed * multiplier * (1.1 if is_overlord else 1.0)
 	stop_distance_sq = stop_distance * stop_distance
+	
+	if is_overlord:
+		scale *= 1.28
+		var spr = get_node_or_null("Sprite2D")
+		if spr:
+			spr.modulate = Color(1.45, 0.45, 0.85, 1.0)
+		if point_light:
+			point_light.color = Color(1.0, 0.25, 0.75, 1.0)
+			point_light.energy *= 1.35
 	
 	shoot_timer.timeout.connect(fire)
 	last_known_position = global_position
@@ -109,7 +122,10 @@ func _update_boss_bar():
 		_boss_bar.max_value = max_health
 		_boss_bar.value = maxf(0.0, health)
 	if _boss_bar_label and is_instance_valid(_boss_bar_label):
-		_boss_bar_label.text = "BOSS  (%d / %d)" % [ceili(maxf(0.0, health)), ceili(max_health)]
+		var title = "ARCH-GRIMOIRE OVERLORD" if is_overlord else "BOSS"
+		if is_enraged:
+			title += " [ENRAGED]"
+		_boss_bar_label.text = "%s  (%d / %d)" % [title, ceili(maxf(0.0, health)), ceili(max_health)]
 
 func _remove_boss_bar():
 	if _boss_bar_layer and is_instance_valid(_boss_bar_layer):
@@ -222,6 +238,15 @@ func pick_random_wander_target():
 	var random_dist = randf_range(100.0, 300.0)
 	wander_target = global_position + Vector2(cos(random_angle), sin(random_angle)) * random_dist
 
+func _spawn_boss_bullet(angle_rad: float):
+	if not bullet_scene or not get_tree().current_scene: return
+	var bullet_instance = bullet_scene.instantiate()
+	bullet_instance.global_position = muzzle.global_position
+	bullet_instance.rotation = angle_rad
+	bullet_instance.direction = Vector2.from_angle(angle_rad)
+	get_tree().current_scene.add_child(bullet_instance)
+	bullet_instance.reset_physics_interpolation()
+
 func fire():
 	if is_dead or current_state != State.CHASE or not can_see_player: 
 		shoot_timer.stop()
@@ -229,13 +254,20 @@ func fire():
 	
 	if not bullet_scene: return
 	
-	var bullet_instance = bullet_scene.instantiate()
-	bullet_instance.global_position = muzzle.global_position
-	bullet_instance.rotation = global_rotation
-	bullet_instance.direction = transform.x
-	if get_tree().current_scene:
-		get_tree().current_scene.add_child(bullet_instance)
-		bullet_instance.reset_physics_interpolation()
+	if is_overlord:
+		_overlord_shot_counter += 1
+		if is_enraged and (_overlord_shot_counter % 3 == 0):
+			# Кільце з 10 куль навколо Overlord
+			for i in range(10):
+				_spawn_boss_bullet(global_rotation + (TAU * i) / 10.0)
+		else:
+			var count = 5 if is_enraged else 3
+			var spread = 46.0 if is_enraged else 30.0
+			for i in range(count):
+				var frac = (float(i) / float(count - 1)) - 0.5
+				_spawn_boss_bullet(global_rotation + deg_to_rad(frac * spread))
+	else:
+		_spawn_boss_bullet(global_rotation)
 
 	if muzzle_flash_scene:
 		var flash = muzzle_flash_scene.instantiate()
@@ -246,9 +278,10 @@ func fire():
 func _flash_hit():
 	var spr = get_node_or_null("Sprite2D")
 	if not spr: return
+	var base_col = Color(1.45, 0.45, 0.85, 1.0) if is_overlord else Color.WHITE
 	spr.modulate = Color(2.2, 2.2, 2.2, 1.0)
 	var tween = create_tween()
-	tween.tween_property(spr, "modulate", Color.WHITE, 0.08)
+	tween.tween_property(spr, "modulate", base_col, 0.08)
 
 func take_damage(amount, weapon_type = ""):
 	if is_dead: return
@@ -260,6 +293,14 @@ func take_damage(amount, weapon_type = ""):
 	health -= final_damage
 	GameManager.spawn_damage_number(global_position, final_damage, final_damage >= 2.0)
 	_ensure_boss_bar()
+	
+	# Фаза Enrage для Overlord на 50% HP
+	if is_overlord and not is_enraged and health > 0 and health <= max_health * 0.5:
+		is_enraged = true
+		speed *= 1.3
+		shoot_timer.wait_time *= 0.8
+		GameManager.spawn_floating_text(global_position, "OVERLORD ENRAGED!", Color(1.0, 0.2, 0.45), 1.3)
+	
 	_update_boss_bar()
 	
 	if health > 0:
@@ -273,6 +314,9 @@ func take_damage(amount, weapon_type = ""):
 		is_dead = true
 		_remove_boss_bar()
 		drop_loot()
+		if is_overlord:
+			drop_loot()
+			GameManager.unlock_achievement("overlord_slayer", "Overlord Slayer!")
 		GameManager.unlock_achievement("boss_killer", "Boss Killer!")
 		emit_signal("died")
 		
