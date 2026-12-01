@@ -48,9 +48,19 @@ var current_weapon_index = 0
 var current_weapon_data = {}
 var current_weapon_scene
 
-# --- МАГІЯ (Гримуари) ---
+# --- МАГІЯ (Гримуари) ТА DASH ---
 var heal_cooldown: float = 0.0
 var magic_cooldown: float = 0.0
+var dash_cooldown: float = 0.0
+var is_dashing: bool = false
+var dash_timer: float = 0.0
+var dash_direction: Vector2 = Vector2.ZERO
+var _dash_trail_timer: float = 0.0
+const DASH_SPEED_MULT: float = 2.8
+const DASH_DURATION: float = 0.18
+const DASH_COOLDOWN_TIME: float = 2.2
+
+var grenade_scene: PackedScene = preload("res://grenade.tscn")
 var heal_sound_stream = preload("res://heal_magic_sound.mp3")
 var random_magic_sound_stream = preload("res://random_magic_sound.wav")
 
@@ -70,6 +80,7 @@ func _ready():
 	base_speed = speed
 	heal_cooldown = GameManager.saved_heal_cooldown
 	magic_cooldown = GameManager.saved_magic_cooldown
+	dash_cooldown = GameManager.saved_dash_cooldown
 
 	# --- 2. НАЛАШТУВАННЯ ЗБРОЇ ТА ТЕКСТУР ---
 	var default_shoot_sound = preload("res://shoot.wav")
@@ -101,6 +112,13 @@ func _ready():
 			"fire_rate": 0.1,
 			"sound": rifle_shoot_sound,
 			"texture": tex_rifle
+		},
+		{
+			"name": "Launcher",
+			"scene": grenade_scene,
+			"fire_rate": 1.4,
+			"sound": shotgun_shoot_sound,
+			"texture": tex_shotgun
 		}
 	]
 	
@@ -171,6 +189,14 @@ func _process(delta):
 		
 	if heal_cooldown > 0: heal_cooldown -= delta
 	if magic_cooldown > 0: magic_cooldown -= delta
+	if dash_cooldown > 0: dash_cooldown -= delta
+	
+	# Шлейф "привидів" та швидкісних ліній позаду ГГ під час Dash
+	if is_dashing:
+		_dash_trail_timer -= delta
+		if _dash_trail_timer <= 0.0:
+			_dash_trail_timer = 0.032
+			_spawn_dash_afterimage()
 		
 	# --- 3. ВІДПРАВКА ДАНИХ В UI (Тротлінг до 10 FPS для економії CPU) ---
 	_update_portal_compass()
@@ -188,8 +214,17 @@ func _physics_process(_delta):
 	else:
 		direction = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
-	# --- 2. РУХ ---
-	velocity = direction * speed
+	# --- 2. РУХ ТА DASH ---
+	if InputMap.has_action("dash") and Input.is_action_just_pressed("dash") and dash_cooldown <= 0.0 and not is_dashing:
+		_start_dash(direction)
+	
+	if is_dashing:
+		dash_timer -= _delta
+		velocity = dash_direction * (speed * DASH_SPEED_MULT)
+		if dash_timer <= 0.0:
+			is_dashing = false
+	else:
+		velocity = direction * speed
 	move_and_slide()
 	
 	# --- 3. ЗВУК КРОКІВ ---
@@ -252,6 +287,10 @@ func fire():
 		var angle_offset = randf_range(-spread_angle / 2, spread_angle / 2)
 		spawn_bullet(current_weapon_scene, 0.3, angle_offset)
 		camera.apply_shake(2.0) # Мікро-вібрація від автомата
+		
+	elif w_name == "Launcher":
+		spawn_bullet(current_weapon_scene, 3.0, 0.0)
+		camera.apply_shake(9.0) # Потужна віддача гранатомета
 
 	if muzzle_flash_scene:
 		var flash = muzzle_flash_scene.instantiate()
@@ -259,8 +298,11 @@ func fire():
 
 	# --- ЗВУК: ПІТЧ ТА ГУЧНІСТЬ ---
 	
-	# Робимо рандомний пітч для ВСІЄЇ зброї (від 0.9 до 1.15)
-	shoot_sound.pitch_scale = randf_range(0.9, 1.15)
+	# Робимо рандомний пітч для ВСІЄЇ зброї (для гранатомета — важкий басовий звук)
+	if w_name == "Launcher":
+		shoot_sound.pitch_scale = randf_range(0.58, 0.68)
+	else:
+		shoot_sound.pitch_scale = randf_range(0.9, 1.15)
 	
 	# Контроль гучності (Автомат робимо тихішим, інше - стандартно)
 	if w_name == "Rifle":
@@ -300,8 +342,62 @@ func spawn_pellet(scene, angle_rad):
 		get_tree().current_scene.add_child(pellet)
 		pellet.reset_physics_interpolation()
 
+func _start_dash(move_dir: Vector2):
+	is_dashing = true
+	dash_timer = DASH_DURATION
+	dash_cooldown = DASH_COOLDOWN_TIME
+	_dash_trail_timer = 0.0
+	dash_direction = move_dir.normalized() if move_dir.length_squared() > 0.01 else Vector2.from_angle(rotation)
+	_spawn_dash_lines()
+	_spawn_dash_afterimage()
+
+func _spawn_dash_afterimage():
+	var scene = get_tree().current_scene
+	if not scene or not sprite: return
+	var ghost = Sprite2D.new()
+	ghost.texture = sprite.texture
+	ghost.global_position = sprite.global_position
+	ghost.global_rotation = sprite.global_rotation
+	ghost.scale = sprite.scale
+	ghost.z_index = z_index - 1
+	ghost.modulate = Color(0.35, 0.88, 1.0, 0.55)
+	ghost.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var mat = CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	ghost.material = mat
+	scene.add_child(ghost)
+	var tw = ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(ghost.queue_free)
+
+func _spawn_dash_lines():
+	var scene = get_tree().current_scene
+	if not scene: return
+	var perp = Vector2(-dash_direction.y, dash_direction.x)
+	var offsets = [-18.0, 0.0, 18.0]
+	for off in offsets:
+		var line = Line2D.new()
+		line.width = 3.0 if off == 0.0 else 2.0
+		line.default_color = Color(0.55, 0.95, 1.0, 0.9)
+		line.z_index = z_index - 1
+		line.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		var mat = CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		line.material = mat
+		var start_p = global_position + perp * off
+		var end_p = start_p - dash_direction * randf_range(75.0, 115.0)
+		line.add_point(start_p)
+		line.add_point(end_p)
+		scene.add_child(line)
+		var tw = line.create_tween().set_parallel(true)
+		tw.tween_property(line, "modulate:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(line, "width", 0.5, 0.24)
+		tw.chain().tween_callback(line.queue_free)
+
 func die() -> bool:
-	if is_invincible: return false
+	if is_invincible or is_dashing: return false
 		
 	if has_shield:
 		has_shield = false
@@ -432,6 +528,10 @@ func _input(event):
 			return
 		elif event.keycode == KEY_3 and current_weapon_index != 2:
 			switch_weapon(2)
+			switch_weapon_timer.start()
+			return
+		elif event.keycode == KEY_4 and current_weapon_index != 3 and weapons_data.size() > 3:
+			switch_weapon(3)
 			switch_weapon_timer.start()
 			return
 

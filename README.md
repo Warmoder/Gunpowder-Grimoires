@@ -1,6 +1,6 @@
-# Gunpowder & Grimoires (v4.2)
+# Gunpowder & Grimoires (v5.0 — 1st Anniversary Edition)
 
-**Gunpowder & Grimoires** is a dynamic 2.5D top-down dark fantasy rogue-lite shooter built with **Godot Engine 4.6.2**, where enchanted firearms meet arcane grimoires inside procedurally generated dungeons.
+**Gunpowder & Grimoires** is a dynamic 2.5D top-down dark fantasy rogue-lite shooter built with **Godot Engine 4.7.2**, where enchanted firearms meet arcane grimoires inside procedurally generated dungeons.
 
 🌐 **Project Website & Gameplay Clips:** https://warmoder.github.io/Gunpowder-Grimoires/  
 ⬇️ **Downloads (Windows / Linux / Android):** [GitHub Releases](https://github.com/Warmoder/Gunpowder-Grimoires/releases)
