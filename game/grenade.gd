@@ -9,6 +9,8 @@ var damage: float = 3.0
 var weapon_type: String = "grenade"
 var _exploded: bool = false
 var _explosion_scene: PackedScene = preload("res://explosion.tscn")
+static var _shockwave_mat: CanvasItemMaterial = null
+static var _shockwave_pts: PackedVector2Array = PackedVector2Array()
 
 func _ready():
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -50,6 +52,8 @@ func _explode():
 			if enemy.global_position.distance_squared_to(global_position) <= r_sq:
 				if enemy.has_method("take_damage"):
 					enemy.take_damage(damage, weapon_type)
+					if ("health" in enemy and enemy.health <= 0) or enemy.is_queued_for_deletion():
+						GameManager.unlock_achievement("alchemist", "Mad Alchemist!")
 		
 		# 4. Самоурон гравцю, якщо підірвався впритул
 		var player = get_tree().get_first_node_in_group("player")
@@ -64,21 +68,22 @@ func _explode():
 	queue_free()
 
 func _spawn_shockwave(scene: Node):
+	if _shockwave_mat == null:
+		_shockwave_mat = CanvasItemMaterial.new()
+		_shockwave_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_shockwave_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	if _shockwave_pts.is_empty():
+		for i in range(28):
+			var a = (TAU * i) / 28.0
+			_shockwave_pts.append(Vector2(cos(a), sin(a)) * EXPLOSION_RADIUS)
 	var ring = Node2D.new()
 	ring.global_position = global_position
 	ring.z_index = 25
 	ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var mat = CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	ring.material = mat
+	ring.material = _shockwave_mat
 	
 	var poly = Polygon2D.new()
-	var pts = PackedVector2Array()
-	for i in range(28):
-		var a = (TAU * i) / 28.0
-		pts.append(Vector2(cos(a), sin(a)) * EXPLOSION_RADIUS)
-	poly.polygon = pts
+	poly.polygon = _shockwave_pts
 	poly.color = Color(0.25, 1.0, 0.45, 0.45)
 	ring.add_child(poly)
 	ring.scale = Vector2(0.15, 0.15)

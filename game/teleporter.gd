@@ -29,7 +29,7 @@ func _show_portal_banner():
 	lbl.anchor_right = 1.0
 	lbl.offset_top = 80.0
 	lbl.offset_bottom = 130.0
-	var font = load("res://text_style.ttf")
+	var font = GameManager._floating_font
 	if font:
 		lbl.add_theme_font_override("font", font)
 	lbl.add_theme_font_size_override("font_size", 32)

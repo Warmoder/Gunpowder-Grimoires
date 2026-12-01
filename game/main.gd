@@ -137,7 +137,7 @@ func _on_map_generated(floor_cells_result):
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	
 	score = GameManager.current_score
-	score_label.text = "Lv.%d | Score: %d" % [GameManager.current_level, score]
+	score_label.text = "Lv.%d  |  Kills: %d" % [GameManager.current_level, score]
 	
 	if not player.stats_updated.is_connected(stats_panel.update_stats):
 		player.stats_updated.connect(stats_panel.update_stats)
@@ -183,12 +183,8 @@ func get_max_enemies() -> int:
 func _on_spawn_timer_timeout():
 	if valid_spawn_points.is_empty(): return
 	
-	# Перевірка ліміту ворогів для збереження CPU
-	var enemy_count = 0
-	for node in get_tree().get_nodes_in_group("enemies"):
-		if node is CharacterBody2D:
-			enemy_count += 1
-	if enemy_count >= get_max_enemies():
+	# Перевірка ліміту ворогів для збереження CPU (O(1) в C++)
+	if get_tree().get_node_count_in_group("enemies") >= get_max_enemies():
 		return
 	
 	# Вибираємо випадкову плитку підлоги
@@ -209,7 +205,7 @@ func _on_spawn_timer_timeout():
 
 func _on_enemy_died():
 	score += 1
-	score_label.text = "Lv.%d | Score: %d" % [GameManager.current_level, score]
+	score_label.text = "Lv.%d  |  Kills: %d" % [GameManager.current_level, score]
 	GameManager.current_score = score
 	
 	# --- АЧІВКИ ---
@@ -219,7 +215,11 @@ func _on_enemy_died():
 		
 	# 2. Виживший
 	if score >= 10:
-		GameManager.unlock_achievement("survivor", "Survivor (10+ Score)")
+		GameManager.unlock_achievement("survivor", "Survivor (10+ Kills)")
+	
+	# 3. Жнець підземелля
+	if score >= 50:
+		GameManager.unlock_achievement("reaper", "Dungeon Reaper (50+ Kills)")
 
 func game_over():
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

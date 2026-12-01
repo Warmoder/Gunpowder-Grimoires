@@ -17,7 +17,7 @@ func _setup_anniversary_and_version_ui():
 		st.bg_color = Color(0.16, 0.11, 0.04, 0.85)
 		st.border_color = Color(0.95, 0.74, 0.3, 0.95)
 		st.set_border_width_all(2)
-		st.set_corner_radius_all(99)
+		st.set_corner_radius_all(2)
 		st.content_margin_left = 18.0
 		st.content_margin_right = 18.0
 		st.content_margin_top = 4.0
@@ -33,6 +33,21 @@ func _setup_anniversary_and_version_ui():
 		badge_panel.add_child(badge_lbl)
 		vbox.add_child(badge_panel)
 		vbox.move_child(badge_panel, 1)
+	
+	# 1.5 Кнопка Journal (Бестіарій та довідник) у головному меню
+	if vbox and not vbox.has_node("JournalButton"):
+		var journal_btn = Button.new()
+		journal_btn.name = "JournalButton"
+		journal_btn.text = "Journal"
+		journal_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		if font:
+			journal_btn.add_theme_font_override("font", font)
+		journal_btn.add_theme_font_size_override("font_size", 36)
+		journal_btn.pressed.connect(_on_journal_button_pressed)
+		vbox.add_child(journal_btn)
+		var ach_btn = vbox.get_node_or_null("AchievementsButton")
+		if ach_btn:
+			vbox.move_child(journal_btn, ach_btn.get_index())
 	
 	# 2. Версія гри в лівому нижньому куті
 	if not has_node("VersionLabel"):
@@ -69,6 +84,9 @@ func _on_achievements_button_pressed():
 
 func _on_settings_button_pressed():
 	get_tree().change_scene_to_file("res://settings_menu.tscn")
+
+func _on_journal_button_pressed():
+	get_tree().change_scene_to_file("res://journal_menu.tscn")
 
 func _on_credits_button_pressed():
 	get_tree().change_scene_to_file("res://credits_menu.tscn")

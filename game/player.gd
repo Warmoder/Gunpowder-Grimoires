@@ -90,6 +90,7 @@ func _ready():
 	var tex_pistol = preload("res://player_tex_pistol.tres") if ResourceLoader.exists("res://player_tex_pistol.tres") else sprite.texture
 	var tex_shotgun = preload("res://player_tex_shotgun.tres") if ResourceLoader.exists("res://player_tex_shotgun.tres") else sprite.texture
 	var tex_rifle = preload("res://player_tex_rifle.tres") if ResourceLoader.exists("res://player_tex_rifle.tres") else sprite.texture
+	var tex_launcher = preload("res://player_tex_launcher.tres") if ResourceLoader.exists("res://player_tex_launcher.tres") else tex_shotgun
 
 	weapons_data = [
 		{
@@ -118,7 +119,7 @@ func _ready():
 			"scene": grenade_scene,
 			"fire_rate": 1.4,
 			"sound": shotgun_shoot_sound,
-			"texture": tex_shotgun
+			"texture": tex_launcher
 		}
 	]
 	
@@ -294,6 +295,11 @@ func fire():
 
 	if muzzle_flash_scene:
 		var flash = muzzle_flash_scene.instantiate()
+		if w_name == "Launcher":
+			flash.modulate = Color(0.25, 1.0, 0.45, 1.0)
+			var fl_light = flash.get_node_or_null("PointLight2D")
+			if fl_light:
+				fl_light.color = Color(0.2, 1.0, 0.4, 1.0)
 		muzzle.add_child(flash)
 
 	# --- ЗВУК: ПІТЧ ТА ГУЧНІСТЬ ---
@@ -320,6 +326,8 @@ func spawn_bullet(scene, dmg_mult = 1.0, angle_offset_deg = 0.0):
 	var multiplier = 1.0 + damage_boost_count
 	if "damage" in bullet:
 		bullet.damage = (base_damage * dmg_mult) * multiplier
+	if "weapon_type" in bullet and current_weapon_data.has("name"):
+		bullet.weapon_type = String(current_weapon_data["name"]).to_lower()
 		
 	var final_angle = global_rotation + deg_to_rad(angle_offset_deg)
 	bullet.global_position = muzzle.global_position
@@ -334,6 +342,8 @@ func spawn_pellet(scene, angle_rad):
 	var multiplier = 1.0 + damage_boost_count
 	if "damage" in pellet:
 		pellet.damage = 1 * multiplier
+	if "weapon_type" in pellet:
+		pellet.weapon_type = "shotgun"
 		
 	pellet.global_position = muzzle.global_position
 	pellet.rotation = angle_rad
@@ -342,14 +352,28 @@ func spawn_pellet(scene, angle_rad):
 		get_tree().current_scene.add_child(pellet)
 		pellet.reset_physics_interpolation()
 
+var _run_dash_count: int = 0
+
 func _start_dash(move_dir: Vector2):
 	is_dashing = true
 	dash_timer = DASH_DURATION
 	dash_cooldown = DASH_COOLDOWN_TIME
 	_dash_trail_timer = 0.0
 	dash_direction = move_dir.normalized() if move_dir.length_squared() > 0.01 else Vector2.from_angle(rotation)
+	_run_dash_count += 1
+	if _run_dash_count >= 10:
+		GameManager.unlock_achievement("phantom_dash", "Phantom Dash!")
 	_spawn_dash_lines()
 	_spawn_dash_afterimage()
+
+var _dash_add_mat: CanvasItemMaterial = null
+
+func _get_dash_mat() -> CanvasItemMaterial:
+	if _dash_add_mat == null:
+		_dash_add_mat = CanvasItemMaterial.new()
+		_dash_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_dash_add_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	return _dash_add_mat
 
 func _spawn_dash_afterimage():
 	var scene = get_tree().current_scene
@@ -362,10 +386,7 @@ func _spawn_dash_afterimage():
 	ghost.z_index = z_index - 1
 	ghost.modulate = Color(0.35, 0.88, 1.0, 0.55)
 	ghost.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var mat = CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	ghost.material = mat
+	ghost.material = _get_dash_mat()
 	scene.add_child(ghost)
 	var tw = ghost.create_tween()
 	tw.tween_property(ghost, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -374,6 +395,7 @@ func _spawn_dash_afterimage():
 func _spawn_dash_lines():
 	var scene = get_tree().current_scene
 	if not scene: return
+	var mat = _get_dash_mat()
 	var perp = Vector2(-dash_direction.y, dash_direction.x)
 	var offsets = [-18.0, 0.0, 18.0]
 	for off in offsets:
@@ -382,9 +404,6 @@ func _spawn_dash_lines():
 		line.default_color = Color(0.55, 0.95, 1.0, 0.9)
 		line.z_index = z_index - 1
 		line.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-		var mat = CanvasItemMaterial.new()
-		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
 		line.material = mat
 		var start_p = global_position + perp * off
 		var end_p = start_p - dash_direction * randf_range(75.0, 115.0)

@@ -21,6 +21,7 @@ var can_see_player: bool = false
 var current_knockback: Vector2 = Vector2.ZERO
 var fuse_timer: float = 0.0
 var _blink_accum: float = 0.0
+var _hit_tween: Tween = null
 
 var player
 var last_known_position: Vector2
@@ -167,15 +168,19 @@ func _detonate():
 					enemy.take_damage(3.0, "bomber")
 	queue_free()
 
-func take_damage(amount, _weapon_type = ""):
+func take_damage(amount, weapon_type = ""):
 	if is_dead: return
-	health -= amount
-	GameManager.spawn_damage_number(global_position, amount, amount >= 2.0)
+	var res = GameManager.calc_weapon_damage("bomber", amount, weapon_type)
+	var final_dmg = float(res["damage"])
+	health -= final_dmg
+	GameManager.spawn_damage_number(global_position, final_dmg, final_dmg >= 2.0, int(res["effectiveness"]))
 	if health > 0:
 		if sprite:
+			if _hit_tween and _hit_tween.is_running():
+				_hit_tween.kill()
 			sprite.modulate = Color(2.5, 2.5, 2.5, 1.0)
-			var tw = create_tween()
-			tw.tween_property(sprite, "modulate", Color(1.5, 0.55, 0.25, 1.0), 0.08)
+			_hit_tween = create_tween()
+			_hit_tween.tween_property(sprite, "modulate", Color(1.5, 0.55, 0.25, 1.0), 0.08)
 		if player:
 			var kb_dir = (global_position - player.global_position).normalized()
 			current_knockback = kb_dir * (knockback_force * (1.0 - knockback_resistance))
@@ -185,6 +190,7 @@ func take_damage(amount, _weapon_type = ""):
 		emit_signal("died")
 		if was_primed:
 			GameManager.spawn_floating_text(global_position, "DEFUSED!", Color(0.4, 1.0, 0.5), 1.0)
+			GameManager.unlock_achievement("bomb_squad", "Bomb Squad!")
 		if explosion_scene and get_tree().current_scene:
 			var exp_inst = explosion_scene.instantiate()
 			exp_inst.global_position = global_position

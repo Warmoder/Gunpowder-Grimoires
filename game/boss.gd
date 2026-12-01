@@ -25,7 +25,10 @@ var wander_target: Vector2 = Vector2.ZERO
 @onready var base_max_health = health
 @onready var base_speed = speed
 @onready var muzzle = $Sprite2D/Muzzle
+@onready var sprite = $Sprite2D
 @onready var point_light = get_node_or_null("PointLight2D")
+var _hit_tween: Tween = null
+var overlord_texture: Texture2D = preload("res://overlord_tex.tres")
 
 const VISION_RANGE_SQ: float = 1100.0 * 1100.0
 const RAYCAST_INTERVAL: float = 0.1
@@ -56,18 +59,17 @@ func _ready():
 	stop_distance_sq = stop_distance * stop_distance
 	
 	if is_overlord:
-		scale *= 1.28
-		var spr = get_node_or_null("Sprite2D")
-		if spr:
-			spr.modulate = Color(1.45, 0.45, 0.85, 1.0)
+		scale *= 1.25
+		if sprite and overlord_texture:
+			sprite.texture = overlord_texture
 		if point_light:
-			point_light.color = Color(1.0, 0.25, 0.75, 1.0)
+			point_light.color = Color(1.0, 0.2, 0.7, 1.0)
 			point_light.energy *= 1.35
 	
 	shoot_timer.timeout.connect(fire)
 	last_known_position = global_position
 	wander_timer = randf_range(2.0, 3.0)
-	_setup_light()
+	GameManager.register_aux_light(point_light, 26.0)
 
 func _ensure_boss_bar():
 	if _boss_bar_layer and is_instance_valid(_boss_bar_layer):
@@ -88,7 +90,7 @@ func _ensure_boss_bar():
 	
 	_boss_bar_label = Label.new()
 	_boss_bar_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var font = load("res://text_style.ttf")
+	var font = GameManager._floating_font
 	if font:
 		_boss_bar_label.add_theme_font_override("font", font)
 	_boss_bar_label.add_theme_font_size_override("font_size", 22)
@@ -276,22 +278,22 @@ func fire():
 	shoot_sound.play()
 
 func _flash_hit():
-	var spr = get_node_or_null("Sprite2D")
-	if not spr: return
-	var base_col = Color(1.45, 0.45, 0.85, 1.0) if is_overlord else Color.WHITE
-	spr.modulate = Color(2.2, 2.2, 2.2, 1.0)
-	var tween = create_tween()
-	tween.tween_property(spr, "modulate", base_col, 0.08)
+	if not sprite: return
+	if _hit_tween and _hit_tween.is_running():
+		_hit_tween.kill()
+	sprite.modulate = Color(2.2, 2.2, 2.2, 1.0)
+	_hit_tween = create_tween()
+	_hit_tween.tween_property(sprite, "modulate", Color.WHITE, 0.08)
 
 func take_damage(amount, weapon_type = ""):
 	if is_dead: return
 	
-	var final_damage = amount
-	if weapon_type == "shotgun":
-		final_damage = amount * 0.25 
+	var kind = "overlord" if is_overlord else "boss"
+	var res = GameManager.calc_weapon_damage(kind, amount, weapon_type)
+	var final_damage = float(res["damage"])
 	
 	health -= final_damage
-	GameManager.spawn_damage_number(global_position, final_damage, final_damage >= 2.0)
+	GameManager.spawn_damage_number(global_position, final_damage, final_damage >= 2.0, int(res["effectiveness"]))
 	_ensure_boss_bar()
 	
 	# Фаза Enrage для Overlord на 50% HP
