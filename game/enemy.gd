@@ -25,9 +25,11 @@ var last_known_position: Vector2
 var is_dead = false
 
 @onready var ray_cast = $RayCast
+@onready var sprite = $Sprite2D
 @onready var base_max_health = health
 @onready var base_speed = speed
 @onready var point_light = get_node_or_null("PointLight2D")
+var _hit_tween: Tween = null
 
 signal died
 
@@ -38,24 +40,7 @@ func _ready():
 	last_known_position = global_position
 	wander_timer = randf_range(1.0, 1.5)
 	raycast_timer = randf_range(0.0, RAYCAST_INTERVAL)
-	_setup_light()
-
-func _setup_light():
-	if not point_light: return
-	point_light.add_to_group("aux_lights")
-	var quality = GameManager.settings_data.get("graphics_quality", 1)
-	var normal_maps = GameManager.settings_data.get("normal_maps", true)
-	point_light.height = 26.0 if normal_maps else 0.0
-	var enabler = point_light.get_node_or_null("VisibleOnScreenEnabler2D")
-	if enabler:
-		enabler.screen_entered.connect(func():
-			if GameManager.settings_data.get("graphics_quality", 1) != 0:
-				point_light.enabled = true
-		)
-		enabler.screen_exited.connect(func(): point_light.enabled = false)
-		point_light.enabled = (quality != 0 and enabler.is_on_screen())
-	else:
-		point_light.enabled = (quality != 0)
+	GameManager.register_aux_light(point_light, 26.0)
 
 func _physics_process(delta):
 	if is_dead: return
@@ -139,16 +124,19 @@ func pick_random_wander_target():
 	wander_target = global_position + Vector2(cos(random_angle), sin(random_angle)) * random_dist
 
 func _flash_hit():
-	var spr = get_node_or_null("Sprite2D")
-	if not spr: return
-	spr.modulate = Color(2.2, 2.2, 2.2, 1.0)
-	var tween = create_tween()
-	tween.tween_property(spr, "modulate", Color.WHITE, 0.08)
+	if not sprite: return
+	if _hit_tween and _hit_tween.is_running():
+		_hit_tween.kill()
+	sprite.modulate = Color(2.2, 2.2, 2.2, 1.0)
+	_hit_tween = create_tween()
+	_hit_tween.tween_property(sprite, "modulate", Color.WHITE, 0.08)
 
 func take_damage(amount, weapon_type = ""):
 	if is_dead: return
-	health -= amount
-	GameManager.spawn_damage_number(global_position, amount, amount >= 2.0)
+	var res = GameManager.calc_weapon_damage("chaser", amount, weapon_type)
+	var final_dmg = float(res["damage"])
+	health -= final_dmg
+	GameManager.spawn_damage_number(global_position, final_dmg, final_dmg >= 2.0, int(res["effectiveness"]))
 
 	if health > 0:
 		_flash_hit()

@@ -24,8 +24,8 @@ colors = PackedColorArray(1, 1, 1, 1, 0.1630435, 0.1630435, 0.1630435, 1, 0, 0, 
 
 [sub_resource type="GradientTexture2D" id="GradientTexture2D_3yqyl"]
 gradient = SubResource("Gradient_epg4t")
-width = 1000
-height = 1000
+width = 125
+height = 125
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.62393165)
@@ -37,7 +37,7 @@ script = ExtResource("1_ro7nh")
 explosion_scene = ExtResource("2_f4jl6")
 metadata/_edit_vertical_guides_ = [-50.0]
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1703764753 groups=["enemies"]]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1703764753]
 rotation = 1.5707964
 scale = Vector2(0.16, 0.16)
 texture = SubResource("CanvasTexture_bvcpb")
@@ -61,13 +61,13 @@ autoplay = true
 bus = &"SFX"
 
 [node name="PointLight2D" type="PointLight2D" parent="." unique_id=1476327870]
-scale = Vector2(0.6, 0.6)
+scale = Vector2(4.8, 4.8)
 color = Color(1, 0.39760396, 0.33010378, 1)
 energy = 0.5
 texture = SubResource("GradientTexture2D_3yqyl")
 height = 26.0
 
 [node name="VisibleOnScreenEnabler2D" type="VisibleOnScreenEnabler2D" parent="PointLight2D" unique_id=1448349738]
-rect = Rect2(-135, -136.66666, 274.3333, 274.3333)
+rect = Rect2(-18, -18, 36, 36)
 
 [connection signal="body_entered" from="AttackArea" to="." method="_on_attack_area_body_entered"]

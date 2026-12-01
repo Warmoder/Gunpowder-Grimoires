@@ -252,7 +252,7 @@ func _build_gameplay_tab():
 	var vbox = _make_scroll_tab("Gameplay")
 	_add_section_header(vbox, "HUD & Visual Feedback")
 	
-	show_fps_check = _add_toggle_row(vbox, "Show FPS Counter", GameManager.settings_data.get("show_fps", true), _on_show_fps_toggled)
+	show_fps_check = _add_toggle_row(vbox, "Show FPS Counter", GameManager.settings_data.get("show_fps", false), _on_show_fps_toggled)
 	show_minimap_check = _add_toggle_row(vbox, "Show Minimap", GameManager.settings_data.get("show_minimap", true), _on_show_minimap_toggled)
 	show_dmg_check = _add_toggle_row(vbox, "Show Damage Numbers", GameManager.settings_data.get("show_damage_numbers", true), _on_show_dmg_toggled)
 	

@@ -21,6 +21,7 @@ var saved_damage_time_left: float = 0.0
 var saved_heal_cooldown: float = 0.0
 var saved_magic_cooldown: float = 0.0
 var saved_dash_cooldown: float = 0.0
+var run_chests_opened: int = 0
 
 # --- ЛУТ ---
 var health_potion = preload("res://health_potion.tscn")
@@ -34,8 +35,16 @@ var progress_data = {
 	"achievements": {
 		"first_blood": false,
 		"survivor": false,
+		"reaper": false,
 		"boss_killer": false,
-		"overlord_slayer": false
+		"overlord_slayer": false,
+		"bomb_squad": false,
+		"alchemist": false,
+		"phantom_dash": false,
+		"tactician": false,
+		"iron_breaker": false,
+		"treasure_hunter": false,
+		"deep_delver": false
 	}
 }
 
@@ -49,7 +58,7 @@ var settings_data = {
 	"graphics_quality": 1,    # 0 = Potato, 1 = Medium, 2 = Ultra, 3 = Custom
 	"wall_mode": 0,           # 0 = Monolith (Full Rock), 1 = Fast (Perimeter)
 	"show_minimap": true,     # Чи показувати UI мінікарти
-	"show_fps": true,         # Чи показувати FPS оверлей
+	"show_fps": false,        # Чи показувати FPS оверлей (вимкнено за замовчуванням)
 	"alt_music": false,
 	"brightness": 1.0,        # 0.5 - 2.5 (множник яскравості темряви)
 	"normal_maps": true,      # 2.5D рельєф каменю
@@ -179,7 +188,7 @@ func _setup_fps_overlay():
 
 func update_fps_overlay_visibility():
 	if fps_layer:
-		fps_layer.visible = settings_data.get("show_fps", true)
+		fps_layer.visible = settings_data.get("show_fps", false)
 
 func _process(delta):
 	fps_timer += delta
@@ -314,12 +323,41 @@ func spawn_floating_text(world_pos: Vector2, text: String, color: Color = Color.
 	tween.tween_property(lbl, "modulate:a", 0.0, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(lbl.queue_free)
 
-func spawn_damage_number(world_pos: Vector2, amount: float, is_crit: bool = false):
+const ENEMY_DAMAGE_MODS = {
+	"chaser": { "shotgun": 1.25 },
+	"shooter": { "rifle": 1.35, "shotgun": 0.75 },
+	"tank": { "launcher": 1.5, "grenade": 1.5, "pistol": 0.65, "rifle": 0.65 },
+	"bomber": { "pistol": 1.4, "rifle": 1.35, "launcher": 0.65, "grenade": 0.65 },
+	"boss": { "rifle": 1.25, "launcher": 1.2, "grenade": 1.2, "shotgun": 0.4 },
+	"overlord": { "launcher": 1.35, "grenade": 1.35, "pistol": 0.65, "shotgun": 0.4 }
+}
+
+func calc_weapon_damage(enemy_kind: String, amount: float, weapon_type: String) -> Dictionary:
+	var w = weapon_type.to_lower()
+	var mult = 1.0
+	if ENEMY_DAMAGE_MODS.has(enemy_kind):
+		mult = float(ENEMY_DAMAGE_MODS[enemy_kind].get(w, 1.0))
+	var eff = 0
+	if mult > 1.05:
+		eff = 1
+		unlock_achievement("tactician", "Master Tactician!")
+	elif mult < 0.95:
+		eff = -1
+	return { "damage": amount * mult, "mult": mult, "effectiveness": eff }
+
+func spawn_damage_number(world_pos: Vector2, amount: float, is_crit: bool = false, effectiveness: int = 0):
 	if not settings_data.get("show_damage_numbers", true):
 		return
 	var dmg_scale = float(settings_data.get("damage_numbers_scale", 1.0))
 	var txt = str(int(amount)) if is_equal_approx(amount, round(amount)) else ("%.1f" % amount)
 	var col = Color(1.0, 0.85, 0.25) if is_crit else Color(1.0, 0.95, 0.9)
+	if effectiveness > 0:
+		txt += "!"
+		col = Color(1.0, 0.78, 0.18)
+		dmg_scale *= 1.15
+	elif effectiveness < 0:
+		col = Color(0.58, 0.72, 0.86)
+		dmg_scale *= 0.85
 	spawn_floating_text(world_pos, txt, col, dmg_scale)
 
 # --- ВУЗЛИ ОСВІТЛЕННЯ ---
@@ -476,6 +514,7 @@ func start_new_game(difficulty_level):
 	saved_heal_cooldown = 0.0
 	saved_magic_cooldown = 0.0
 	saved_dash_cooldown = 0.0
+	run_chests_opened = 0
 	get_tree().change_scene_to_file("res://main.tscn")
 
 func save_player_state():
@@ -502,6 +541,8 @@ func set_difficulty(difficulty_level):
 func go_to_next_level():
 	save_player_state()
 	current_level += 1
+	if current_level >= 5:
+		unlock_achievement("deep_delver", "Deep Delver (Reached Lv.5!)")
 	get_tree().reload_current_scene()
 
 func get_difficulty_multiplier() -> float:
@@ -581,7 +622,20 @@ func get_achievements_data() -> Dictionary:
 func reset_progress():
 	progress_data = {
 		"high_scores": [],
-		"achievements": { "first_blood": false, "survivor": false, "boss_killer": false, "overlord_slayer": false }
+		"achievements": {
+			"first_blood": false,
+			"survivor": false,
+			"reaper": false,
+			"boss_killer": false,
+			"overlord_slayer": false,
+			"bomb_squad": false,
+			"alchemist": false,
+			"phantom_dash": false,
+			"tactician": false,
+			"iron_breaker": false,
+			"treasure_hunter": false,
+			"deep_delver": false
+		}
 	}
 	save_progress()
 	print("Progress Reset!")

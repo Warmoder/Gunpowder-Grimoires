@@ -97,15 +97,16 @@ Audio Director / Sound Selection
 QA Testing / Game Balance
 
 [font_size=24][b]AI ASSISTANTS[/b][/font_size]
-Code & Text Support: [url=https://gemini.google.com/]Gemini 2.5 / 3[/url]
+Code & Text Support: [url=https://gemini.google.com/]Gemini / Antigravity[/url]
 [b]Sprite Generation (Nano Banana):[/b]
-Player, Enemies, Boss, Power-ups, Chest,
+Player, Alchemical Launcher, Enemies, Boss,
+Overlord Super-Boss, Power-ups, Chest,
 Portal, Shield FX, Projectiles, Game Icon
 
 [font_size=24][b]ASSETS & ATTRIBUTION[/b][/font_size]
 
 [b]VISUALS (Human Made)[/b]
-Tileset, UI Buttons & Crosshair: [url=https://o-lobster.itch.io/simple-dungeon-crawler-16x16-pixel-pack]O Lobster[/url]
+Tileset & Crosshair: [url=https://o-lobster.itch.io/simple-dungeon-crawler-16x16-pixel-pack]O Lobster[/url]
 Menu Backgrounds: [url=https://obsydianx.itch.io/ai-generated-fantasy-landscapes]ObsydianX[/url]
 Game Background: [url=https://virusystem.itch.io/background-space]Virusystem[/url]
 Font \"Antiquity\": [url=https://ninjikin.itch.io/font-antiquity-script]Ninjikin[/url]
@@ -121,12 +122,13 @@ Portal Loop: [url=https://freesound.org/people/kevp888/sounds/707900/]kevp888[/u
 Footsteps: [url=https://freesound.org/people/marb7e/sounds/620339/]marb7e[/url] | Potion Drink: [url=https://freesound.org/people/getwecked/sounds/764683/]getwecked[/url]
 Chest Open: [url=https://freesound.org/people/The_Frisbee_of_Peace/sounds/573654/]The_Frisbee_of_Peace[/url]
 Achievement: [url=https://freesound.org/people/LittleRobotSoundFactory/sounds/270404/]LittleRobotSoundFactory[/url]
+Additional SFX (Shotgun, Rifle, Magic): [url=https://freesound.org/]Freesound.org Contributors[/url]
 
 [b]SPECIAL THANKS[/b]
 Godot Engine Contributors
 NULES (NUBiP)
 
-[i]Created in 2025[/i]
+[i]Created in 2025 • 1st Anniversary Edition (2026)[/i]
 [/center]"
 
 [node name="HSeparator8" type="HSeparator" parent="VBoxContainer"]

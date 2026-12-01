@@ -19,6 +19,9 @@ func _on_body_entered(body):
 
 func open_chest():
 	is_opened = true
+	GameManager.run_chests_opened += 1
+	if GameManager.run_chests_opened >= 5:
+		GameManager.unlock_achievement("treasure_hunter", "Treasure Hunter (5 Chests!)")
 	
 	# 1. Змінюємо спрайт
 	if open_sprite_texture:
