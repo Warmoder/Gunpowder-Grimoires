@@ -19,23 +19,24 @@
 
 ---
 
-## Highlights (Release 4.0)
-- **2.5D Dynamic Lighting:** Normal-mapped dungeon stone, dynamic shadows, flickering wall lanterns, and customizable presets (`Low / Potato` → `Medium` → `Ultra` → `Custom`).
-- **60Hz Physics + Physics Interpolation:** Silky-smooth movement and camera look-ahead at any refresh rate (60 / 120 / 144+ Hz).
-- **Procedural Multithreaded Dungeons:** Background-threaded map generation with Monolith & Fast Perimeter wall modes, loot chests, escalating difficulty (+20% per floor), and a Boss arena.
-- **Boss Battles & HUD Polish:** Boss HP bar, distinct purple boss marker on the minimap, hit-flash feedback, floating damage numbers, pickup notifications, and portal activation banner.
-- **Tabbed Settings & Full Key Rebinding:** Separate **Graphics**, **Audio**, **Gameplay**, and **Controls** tabs with interactive key rebinding and default reset.
-- **Optimized Performance:** Lightweight additive bullet glow, throttled enemy AI raycasts, OGG Vorbis streaming soundtrack, and Exclusive Fullscreen support.
+## Highlights (Release 5.0 — 1st Anniversary Edition)
+- **Shadow Dash (`Space`):** Burst forward with brief invulnerability (i-frames), arcane afterimages, and speed streaks to dodge bullets and explosions.
+- **4th Weapon — Alchemical Launcher (`4`):** Fires volatile emerald flasks with a wide AoE shockwave (and close-range self-damage!) that shatters heavy armor and boss barriers.
+- **New Foes & Super-Boss:** Face the explosive **Alchemical Bomber** (kill it during its 2.2s fuse for a `DEFUSED!` bonus) and the **Arch-Grimoire Overlord** every 5th level (Lv. 5, 10, 15…) with a 50% HP Enrage phase and double loot.
+- **Tactical Weaknesses & Resistances:** Every enemy and boss has distinct weapon matchups with color-coded floating damage numbers (gold `!` for Weaknesses, slate-blue for Resistances).
+- **Grimoire Journal & 12 Achievements:** New 4-tab **Journal** in the Main Menu covering the Witch-Hunter, Arsenal, Enemies, and Bosses — plus **12 unlockable achievements** tracked in a compact grid.
+- **Custom Obsidian & Brass UI + Mobile 120Hz:** Bespoke pixel-art buttons, ergonomic thumb-arc touch controls, antique-brass virtual joysticks, and native 120Hz Android support.
+- **2.5D Lighting, 60Hz Interpolation & Upscaling:** Normal-mapped stone, dynamic shadows, 2D Render Scale (`50%–100%`) with CAS Sharpening, Camera Zoom, and 4-tab Settings with full key rebinding.
 
-## Arsenal & Grimoires
-- **Weapons (`1` / `2` / `3`, `Tab`, or Mouse Wheel):** Pistol, Piercing Shotgun (5 pellets), Automatic Rifle.
-- **Magic:** Heal Spell (`Q`) & Random Grimoire (`E` — Speed Boost, Damage Multiplier, or Arcane Shield).
-- **QoL Hotkeys:** `M` (Toggle Minimap), `F11` (Toggle Fullscreen), `Esc` (Pause). All keys are rebindable in **Settings → Controls**.
+## Arsenal & Abilities
+- **Weapons (`1` / `2` / `3` / `4`, `Tab`, or Mouse Wheel):** Flintlock Pistol, Trench Shotgun (5 piercing pellets), Repeating Rifle, Alchemical Launcher (AoE blast).
+- **Abilities:** Shadow Dash (`Space`), Arcane Heal (`Q`), Forbidden Grimoire (`E` — Speed Surge, Damage Overdrive, or Arcane Shield).
+- **QoL Hotkeys:** `R` (Quick Restart), `M` (Toggle Minimap), `F11` (Toggle Fullscreen), `Esc` (Pause). All keys are rebindable in **Settings → Controls**.
 
 ## Platforms
 - **Windows** (`x86_64`, standalone `.exe`)
 - **Linux** (`x86_64`, standalone binary)
-- **Android** (`ARM64` `.apk` with virtual touch joysticks)
+- **Android** (`ARM64` `.apk`, 120Hz support, custom obsidian-brass touch controls)
 
 ---
-*Developed by Anton Beglov on Godot Engine 4.6.2.*
+*Developed by Anton Beglov (2025–2026) on Godot Engine 4.7.2.*
